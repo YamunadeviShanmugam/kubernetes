@@ -1473,6 +1473,133 @@ func TestAsyncPreemption(t *testing.T) {
 	}
 }
 
+func TestTieredPriorityPreemption(t *testing.T) {
+	highPriority := int32(10000)
+	lowPriority := int32(100)
+
+	highTierWeight := int32(1000)
+	lowTierWeight := int32(10)
+
+	tests := []struct {
+		name                string
+		existingPods        []*v1.Pod
+		pod                 *v1.Pod
+		preemptedPodIndexes map[int]struct{}
+	}{
+		{
+			name: "higher tier weight preempts higher integer priority",
+			existingPods: []*v1.Pod{
+				func() *v1.Pod {
+					p := initPausePod(&testutils.PausePodConfig{
+						Name:     "victim-pod",
+						Priority: &highPriority,
+						Resources: &v1.ResourceRequirements{Requests: v1.ResourceList{
+							v1.ResourceCPU:    *resource.NewMilliQuantity(400, resource.DecimalSI),
+							v1.ResourceMemory: *resource.NewQuantity(200, resource.DecimalSI)},
+						},
+					})
+					p.Spec.PriorityTierWeight = &lowTierWeight
+					return p
+				}(),
+			},
+			pod: func() *v1.Pod {
+				p := initPausePod(&testutils.PausePodConfig{
+					Name:     "preemptor-pod",
+					Priority: &lowPriority,
+					Resources: &v1.ResourceRequirements{Requests: v1.ResourceList{
+						v1.ResourceCPU:    *resource.NewMilliQuantity(300, resource.DecimalSI),
+						v1.ResourceMemory: *resource.NewQuantity(200, resource.DecimalSI)},
+					},
+				})
+				p.Spec.PriorityTierWeight = &highTierWeight
+				return p
+			}(),
+			preemptedPodIndexes: map[int]struct{}{0: {}},
+		},
+	}
+
+	nodeRes := map[v1.ResourceName]string{
+		v1.ResourcePods:   "32",
+		v1.ResourceCPU:    "500m",
+		v1.ResourceMemory: "500",
+	}
+	nodeObject := st.MakeNode().Name("node1").Capacity(nodeRes).Label("node", "node1").Obj()
+
+	for _, asyncPreemptionEnabled := range []bool{true, false} {
+		for _, asyncAPICallsEnabled := range []bool{true, false} {
+			for _, clearingNominatedNodeNameAfterBinding := range []bool{true, false} {
+				for _, test := range tests {
+					t.Run(fmt.Sprintf("%s (Async preemption enabled: %v, Async API calls enabled: %v, ClearingNominatedNodeNameAfterBinding: %v)", test.name, asyncPreemptionEnabled, asyncAPICallsEnabled, clearingNominatedNodeNameAfterBinding), func(t *testing.T) {
+
+						featuregatetesting.SetFeatureGatesDuringTest(t, utilfeature.DefaultFeatureGate, featuregatetesting.FeatureOverrides{
+							features.SchedulerAsyncPreemption:              asyncPreemptionEnabled,
+							features.SchedulerAsyncAPICalls:                asyncAPICallsEnabled,
+							features.ClearingNominatedNodeNameAfterBinding: clearingNominatedNodeNameAfterBinding,
+						})
+
+						testCtx := testutils.InitTestSchedulerWithOptions(t,
+							testutils.InitTestAPIServer(t, "tiered-preemption", nil),
+							0)
+						testutils.SyncSchedulerInformerFactory(testCtx)
+						go testCtx.Scheduler.Run(testCtx.Ctx)
+
+						cs := testCtx.ClientSet
+
+						if _, err := createNode(cs, nodeObject); err != nil {
+							t.Fatalf("Error creating node: %v", err)
+						}
+
+						pods := make([]*v1.Pod, len(test.existingPods))
+
+						for i, p := range test.existingPods {
+							p.Namespace = testCtx.NS.Name
+							var err error
+							pods[i], err = runPausePod(cs, p)
+							if err != nil {
+								t.Fatalf("Error running pause pod: %v", err)
+							}
+						}
+
+						test.pod.Namespace = testCtx.NS.Name
+						preemptor, err := createPausePod(cs, test.pod)
+						if err != nil {
+							t.Errorf("Error while creating preemptor pod: %v", err)
+						}
+
+						for i, p := range pods {
+							if _, found := test.preemptedPodIndexes[i]; found {
+								if err = wait.PollUntilContextTimeout(testCtx.Ctx, 200*time.Millisecond, wait.ForeverTestTimeout, false,
+									podIsGettingEvicted(cs, p.Namespace, p.Name)); err != nil {
+									t.Errorf("Pod %v/%v is not getting evicted.", p.Namespace, p.Name)
+								}
+								pod, err := cs.CoreV1().Pods(p.Namespace).Get(testCtx.Ctx, p.Name, metav1.GetOptions{})
+								if err != nil {
+									t.Errorf("Error %v when getting the updated status for pod %v/%v ", err, p.Namespace, p.Name)
+								}
+								_, cond := podutil.GetPodCondition(&pod.Status, v1.DisruptionTarget)
+								if cond == nil {
+									t.Errorf("Pod %q does not have the expected condition: %q", klog.KObj(pod), v1.DisruptionTarget)
+								}
+							} else if p.DeletionTimestamp != nil {
+								t.Errorf("Didn't expect pod %v to get preempted.", p.Name)
+							}
+						}
+
+						if len(test.preemptedPodIndexes) > 0 && !clearingNominatedNodeNameAfterBinding {
+							if err := testutils.WaitForNominatedNodeName(testCtx.Ctx, cs, preemptor); err != nil {
+								t.Errorf("NominatedNodeName field was not set for pod %v: %v", preemptor.Name, err)
+							}
+						}
+
+						pods = append(pods, preemptor)
+						testutils.CleanupPods(testCtx.Ctx, cs, t, pods)
+					})
+				}
+			}
+		}
+	}
+}
+
 // podInUnschedulablePodPool checks if the given Pod is in the unschedulable pod pool.
 func podInUnschedulablePodPool(t *testing.T, queue queue.SchedulingQueue, podName string) bool {
 	t.Helper()

@@ -50,10 +50,11 @@ func ValidatePriorityClass(pc *scheduling.PriorityClass) field.ErrorList {
 		if len(pc.PriorityTier) == 0 {
 			allErrs = append(allErrs, field.Required(field.NewPath("priorityTier"), "must provide a name if weight is set"))
 		}
-		if pc.PriorityTierWeight <= 0 {
+		if pc.PriorityTierWeight < 0 {
 			allErrs = append(allErrs, field.Invalid(field.NewPath("priorityTierWeight"), pc.PriorityTierWeight, "must be greater than 0"))
 		}
-		if pc.PriorityTierWeight > scheduling.HighestUserDefinablePriority {
+		isSystemClass := strings.HasPrefix(pc.Name, "system-")
+		if !isSystemClass && pc.PriorityTierWeight > scheduling.HighestUserDefinablePriority {
 			// Non-system critical priority classes are not allowed to have a value larger than HighestUserDefinablePriority.
 			allErrs = append(allErrs, field.Forbidden(field.NewPath("priorityTierWeight"), fmt.Sprintf("maximum allowed value of a user defined priority tier is %v", scheduling.HighestUserDefinablePriority)))
 		}
