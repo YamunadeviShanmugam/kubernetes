@@ -230,6 +230,8 @@ func Convert_scheduling_PodGroupPolicy_To_v1alpha1_PodGroupPolicy(in *scheduling
 
 func autoConvert_v1alpha1_PriorityClass_To_scheduling_PriorityClass(in *schedulingv1alpha1.PriorityClass, out *scheduling.PriorityClass, s conversion.Scope) error {
 	out.ObjectMeta = in.ObjectMeta
+	out.PriorityTier = in.PriorityTier
+	out.PriorityTierWeight = in.PriorityTierWeight
 	out.Value = in.Value
 	out.GlobalDefault = in.GlobalDefault
 	out.Description = in.Description
@@ -244,6 +246,8 @@ func Convert_v1alpha1_PriorityClass_To_scheduling_PriorityClass(in *schedulingv1
 
 func autoConvert_scheduling_PriorityClass_To_v1alpha1_PriorityClass(in *scheduling.PriorityClass, out *schedulingv1alpha1.PriorityClass, s conversion.Scope) error {
 	out.ObjectMeta = in.ObjectMeta
+	out.PriorityTier = in.PriorityTier
+	out.PriorityTierWeight = in.PriorityTierWeight
 	out.Value = in.Value
 	out.GlobalDefault = in.GlobalDefault
 	out.Description = in.Description

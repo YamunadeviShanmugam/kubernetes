@@ -42,6 +42,15 @@ func (pl *PrioritySort) Name() string {
 // It sorts pods based on their priority. When priorities are equal, it uses
 // PodQueueInfo.timestamp.
 func (pl *PrioritySort) Less(pInfo1, pInfo2 fwk.QueuedPodInfo) bool {
+
+	pt1 := corev1helpers.PodPriorityTier(pInfo1.GetPodInfo().GetPod())
+	pt2 := corev1helpers.PodPriorityTier(pInfo2.GetPodInfo().GetPod())
+	//If the tier weights are not equal, return the result of the comparison
+	if pt1 != pt2 {
+		return pt1 > pt2
+	}
+
+	//If the tier weights are equal, compare the priorities
 	p1 := corev1helpers.PodPriority(pInfo1.GetPodInfo().GetPod())
 	p2 := corev1helpers.PodPriority(pInfo2.GetPodInfo().GetPod())
 	return (p1 > p2) || (p1 == p2 && pInfo1.GetTimestamp().Before(pInfo2.GetTimestamp()))

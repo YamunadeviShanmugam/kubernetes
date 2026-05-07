@@ -39,6 +39,14 @@ type PriorityClass struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitempty" protobuf:"bytes,1,opt,name=metadata"`
 
+	// Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.
+	// +optional
+	PriorityTier string `json:"priorityTier,omitempty" protobuf:"bytes,6,opt,name=priorityTier"`
+
+	//PriorityTierWeight is the weight of the Prioirty,Higher weight Tiers are given precedence over the value.
+	// +optional for priority class without priority tier.
+	PriorityTierWeight int32 `json:"priorityTierWeight,omitempty" protobuf:"bytes,7,opt,name=priorityTierWeight"`
+
 	// value represents the integer value of this priority class. This is the actual priority that pods
 	// receive when they have the name of this class in their pod spec.
 	Value int32 `json:"value" protobuf:"bytes,2,opt,name=value"`

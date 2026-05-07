@@ -347,8 +347,13 @@ func (pl *DefaultPreemption) OrderedScoreFuncs(ctx context.Context, nodesToVicti
 
 // isPreemptionAllowed returns whether the victim residing on nodeInfo can be preempted by the preemptor
 func (pl *DefaultPreemption) isPreemptionAllowed(nodeInfo fwk.NodeInfo, victim fwk.PodInfo, preemptor *v1.Pod) bool {
-	// The victim must have lower priority than the preemptor, in addition to any filtering implemented by IsEligiblePod
-	return corev1helpers.PodPriority(victim.GetPod()) < corev1helpers.PodPriority(preemptor) && pl.IsEligiblePod(nodeInfo, victim, preemptor)
+	// The victim must have lower tier weeight than the preemptor, in addition to any filtering implemented by IsEligiblePod
+	if corev1helpers.PodPriorityTier(victim.GetPod()) != corev1helpers.PodPriorityTier(preemptor) {
+		return corev1helpers.PodPriorityTier(victim.GetPod()) < corev1helpers.PodPriorityTier(preemptor) && pl.IsEligiblePod(nodeInfo, victim, preemptor)
+	} else {
+		// The victim must have lower priority than the preemptor, in addition to any filtering implemented by IsEligiblePod
+		return corev1helpers.PodPriority(victim.GetPod()) < corev1helpers.PodPriority(preemptor) && pl.IsEligiblePod(nodeInfo, victim, preemptor)
+	}
 }
 
 // podTerminatingByPreemption returns true if the pod is in the termination state caused by scheduler preemption.

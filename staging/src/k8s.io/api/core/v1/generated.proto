@@ -4555,6 +4555,17 @@ message PodSpec {
   // +optional
   optional string priorityClassName = 24;
 
+  // Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.
+  // +optional
+  optional string priorityTier = 43;
+
+  // PriorityTierWeight is the weight of the Priority Tier,Higher weight Tiers are given precedence over the Priority.
+  // When Priority Admission Controller is enabled, it
+  // prevents users from setting this field. The admission controller populates
+  // this field from PriorityClassName.
+  // +optional
+  optional int32 priorityTierWeight = 44;
+
   // The priority value. Various system components use this field to find the
   // priority of the pod. When Priority Admission Controller is enabled, it
   // prevents users from setting this field. The admission controller populates

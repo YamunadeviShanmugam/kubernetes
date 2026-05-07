@@ -4700,6 +4700,11 @@ func ValidatePodSpec(spec *core.PodSpec, podMeta *metav1.ObjectMeta, fldPath *fi
 			allErrs = append(allErrs, field.Invalid(fldPath.Child("priorityClassName"), spec.PriorityClassName, msg))
 		}
 	}
+	if spec.PriorityTierWeight != nil {
+		if *spec.PriorityTierWeight < 0 {
+			allErrs = append(allErrs, field.Invalid(fldPath.Child("priorityTierWeight"), *spec.PriorityTierWeight, "cannot be negative"))
+		}
+	}
 
 	if spec.RuntimeClassName != nil {
 		allErrs = append(allErrs, ValidateRuntimeClassName(*spec.RuntimeClassName, fldPath.Child("runtimeClassName"))...)

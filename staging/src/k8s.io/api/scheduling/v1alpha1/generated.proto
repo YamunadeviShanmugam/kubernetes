@@ -84,6 +84,14 @@ message PriorityClass {
   // +optional
   optional .k8s.io.apimachinery.pkg.apis.meta.v1.ObjectMeta metadata = 1;
 
+  // Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.
+  // +optional
+  optional string priorityTier = 6;
+
+  // PriorityTierWeight is the weight of the Prioirty,Higher weight Tiers are given precedence over the value.
+  // +optional for priority class without priority tier.
+  optional int32 priorityTierWeight = 7;
+
   // value represents the integer value of this priority class. This is the actual priority that pods
   // receive when they have the name of this class in their pod spec.
   optional int32 value = 2;

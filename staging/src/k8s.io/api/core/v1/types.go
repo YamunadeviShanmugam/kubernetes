@@ -4273,6 +4273,18 @@ type PodSpec struct {
 	// default.
 	// +optional
 	PriorityClassName string `json:"priorityClassName,omitempty" protobuf:"bytes,24,opt,name=priorityClassName"`
+
+	// Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.
+	// +optional
+	PriorityTier *string `json:"priorityTier,omitempty" protobuf:"bytes,43,opt,name=priorityTier"`
+
+	//PriorityTierWeight is the weight of the Priority Tier,Higher weight Tiers are given precedence over the Priority.
+	// When Priority Admission Controller is enabled, it
+	// prevents users from setting this field. The admission controller populates
+	// this field from PriorityClassName.
+	// +optional
+	PriorityTierWeight *int32 `json:"priorityTierWeight,omitempty" protobuf:"bytes,44,opt,name=priorityTierWeight"`
+
 	// The priority value. Various system components use this field to find the
 	// priority of the pod. When Priority Admission Controller is enabled, it
 	// prevents users from setting this field. The admission controller populates

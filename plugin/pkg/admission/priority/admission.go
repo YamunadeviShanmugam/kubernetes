@@ -153,6 +153,12 @@ func (p *Plugin) admitPod(a admission.Attributes) error {
 		if pod.Spec.Priority == nil && oldPod.Spec.Priority != nil {
 			pod.Spec.Priority = oldPod.Spec.Priority
 		}
+		if pod.Spec.PriorityTier == nil && oldPod.Spec.PriorityTier != nil {
+			pod.Spec.PriorityTier = oldPod.Spec.PriorityTier
+		}
+		if pod.Spec.PriorityTierWeight == nil && oldPod.Spec.PriorityTierWeight != nil {
+			pod.Spec.PriorityTierWeight = oldPod.Spec.PriorityTierWeight
+		}
 		if pod.Spec.PreemptionPolicy == nil && oldPod.Spec.PreemptionPolicy != nil {
 			pod.Spec.PreemptionPolicy = oldPod.Spec.PreemptionPolicy
 		}
@@ -161,11 +167,13 @@ func (p *Plugin) admitPod(a admission.Attributes) error {
 
 	if operation == admission.Create {
 		var priority int32
+		var priorityTier string
+		var priorityTierWeight int32
 		var preemptionPolicy *apiv1.PreemptionPolicy
 		if len(pod.Spec.PriorityClassName) == 0 {
 			var err error
 			var pcName string
-			pcName, priority, preemptionPolicy, err = p.getDefaultPriority()
+			pcName, priority, preemptionPolicy, priorityTier, priorityTierWeight, err = p.getDefaultPriority()
 			if err != nil {
 				return fmt.Errorf("failed to get default priority class: %v", err)
 			}
@@ -180,7 +188,8 @@ func (p *Plugin) admitPod(a admission.Attributes) error {
 
 				return fmt.Errorf("failed to get PriorityClass with name %s: %v", pod.Spec.PriorityClassName, err)
 			}
-
+			priorityTier = pc.PriorityTier
+			priorityTierWeight = pc.PriorityTierWeight
 			priority = pc.Value
 			preemptionPolicy = pc.PreemptionPolicy
 		}
@@ -188,7 +197,15 @@ func (p *Plugin) admitPod(a admission.Attributes) error {
 		if pod.Spec.Priority != nil && *pod.Spec.Priority != priority {
 			return admission.NewForbidden(a, fmt.Errorf("the integer value of priority (%d) must not be provided in pod spec; priority admission controller computed %d from the given PriorityClass name", *pod.Spec.Priority, priority))
 		}
+		if pod.Spec.PriorityTier != nil && *pod.Spec.PriorityTier != priorityTier {
+			return admission.NewForbidden(a, fmt.Errorf("the string value of priority (%s) must not be provided in pod spec; priority admission controller updated %s from the given PriorityClass name", *pod.Spec.PriorityTier, priorityTier))
+		}
+		if pod.Spec.PriorityTierWeight != nil && *pod.Spec.PriorityTierWeight != priorityTierWeight {
+			return admission.NewForbidden(a, fmt.Errorf("the integer value of priority tier weight (%d) must not be provided in pod spec; priority admission controller updated %d from the given PriorityClass name", *pod.Spec.PriorityTierWeight, priorityTierWeight))
+		}
 		pod.Spec.Priority = &priority
+		pod.Spec.PriorityTier = &priorityTier
+		pod.Spec.PriorityTierWeight = &priorityTierWeight
 
 		var corePolicy core.PreemptionPolicy
 		if preemptionPolicy != nil {
@@ -243,14 +260,14 @@ func (p *Plugin) getDefaultPriorityClass() (*schedulingv1.PriorityClass, error) 
 	return defaultPC, nil
 }
 
-func (p *Plugin) getDefaultPriority() (string, int32, *apiv1.PreemptionPolicy, error) {
+func (p *Plugin) getDefaultPriority() (string, int32, *apiv1.PreemptionPolicy, string, int32, error) {
 	dpc, err := p.getDefaultPriorityClass()
 	if err != nil {
-		return "", 0, nil, err
+		return "", 0, nil, "", 0, err
 	}
 	if dpc != nil {
-		return dpc.Name, dpc.Value, dpc.PreemptionPolicy, nil
+		return dpc.Name, dpc.Value, dpc.PreemptionPolicy, dpc.PriorityTier, dpc.PriorityTierWeight, nil
 	}
 	preemptLowerPriority := apiv1.PreemptLowerPriority
-	return "", int32(scheduling.DefaultPriorityWhenNoDefaultClassExists), &preemptLowerPriority, nil
+	return "", int32(scheduling.DefaultPriorityWhenNoDefaultClassExists), &preemptLowerPriority, "", 0, nil
 }

@@ -205,6 +205,14 @@ func (m *PriorityClass) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	i = encodeVarintGenerated(dAtA, i, uint64(m.PriorityTierWeight))
+	i--
+	dAtA[i] = 0x38
+	i -= len(m.PriorityTier)
+	copy(dAtA[i:], m.PriorityTier)
+	i = encodeVarintGenerated(dAtA, i, uint64(len(m.PriorityTier)))
+	i--
+	dAtA[i] = 0x32
 	if m.PreemptionPolicy != nil {
 		i -= len(*m.PreemptionPolicy)
 		copy(dAtA[i:], *m.PreemptionPolicy)
@@ -541,6 +549,9 @@ func (m *PriorityClass) Size() (n int) {
 		l = len(*m.PreemptionPolicy)
 		n += 1 + l + sovGenerated(uint64(l))
 	}
+	l = len(m.PriorityTier)
+	n += 1 + l + sovGenerated(uint64(l))
+	n += 1 + sovGenerated(uint64(m.PriorityTierWeight))
 	return n
 }
 
@@ -682,6 +693,8 @@ func (this *PriorityClass) String() string {
 		`GlobalDefault:` + fmt.Sprintf("%v", this.GlobalDefault) + `,`,
 		`Description:` + fmt.Sprintf("%v", this.Description) + `,`,
 		`PreemptionPolicy:` + valueToStringGenerated(this.PreemptionPolicy) + `,`,
+		`PriorityTier:` + fmt.Sprintf("%v", this.PriorityTier) + `,`,
+		`PriorityTierWeight:` + fmt.Sprintf("%v", this.PriorityTierWeight) + `,`,
 		`}`,
 	}, "")
 	return s
@@ -1287,6 +1300,57 @@ func (m *PriorityClass) Unmarshal(dAtA []byte) error {
 			s := k8s_io_api_core_v1.PreemptionPolicy(dAtA[iNdEx:postIndex])
 			m.PreemptionPolicy = &s
 			iNdEx = postIndex
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PriorityTier", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenerated
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenerated
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenerated
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.PriorityTier = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PriorityTierWeight", wireType)
+			}
+			m.PriorityTierWeight = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenerated
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.PriorityTierWeight |= int32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := skipGenerated(dAtA[iNdEx:])

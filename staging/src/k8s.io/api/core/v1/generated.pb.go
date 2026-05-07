@@ -9639,6 +9639,22 @@ func (m *PodSpec) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if m.PriorityTierWeight != nil {
+		i = encodeVarintGenerated(dAtA, i, uint64(*m.PriorityTierWeight))
+		i--
+		dAtA[i] = 0x2
+		i--
+		dAtA[i] = 0xe0
+	}
+	if m.PriorityTier != nil {
+		i -= len(*m.PriorityTier)
+		copy(dAtA[i:], *m.PriorityTier)
+		i = encodeVarintGenerated(dAtA, i, uint64(len(*m.PriorityTier)))
+		i--
+		dAtA[i] = 0x2
+		i--
+		dAtA[i] = 0xda
+	}
 	if m.WorkloadRef != nil {
 		{
 			size, err := m.WorkloadRef.MarshalToSizedBuffer(dAtA[:i])
@@ -18539,6 +18555,13 @@ func (m *PodSpec) Size() (n int) {
 		l = m.WorkloadRef.Size()
 		n += 2 + l + sovGenerated(uint64(l))
 	}
+	if m.PriorityTier != nil {
+		l = len(*m.PriorityTier)
+		n += 2 + l + sovGenerated(uint64(l))
+	}
+	if m.PriorityTierWeight != nil {
+		n += 2 + sovGenerated(uint64(*m.PriorityTierWeight))
+	}
 	return n
 }
 
@@ -22959,6 +22982,8 @@ func (this *PodSpec) String() string {
 		`Resources:` + strings.Replace(this.Resources.String(), "ResourceRequirements", "ResourceRequirements", 1) + `,`,
 		`HostnameOverride:` + valueToStringGenerated(this.HostnameOverride) + `,`,
 		`WorkloadRef:` + strings.Replace(this.WorkloadRef.String(), "WorkloadReference", "WorkloadReference", 1) + `,`,
+		`PriorityTier:` + valueToStringGenerated(this.PriorityTier) + `,`,
+		`PriorityTierWeight:` + valueToStringGenerated(this.PriorityTierWeight) + `,`,
 		`}`,
 	}, "")
 	return s
@@ -54837,6 +54862,59 @@ func (m *PodSpec) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
+		case 43:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PriorityTier", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenerated
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthGenerated
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenerated
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			s := string(dAtA[iNdEx:postIndex])
+			m.PriorityTier = &s
+			iNdEx = postIndex
+		case 44:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PriorityTierWeight", wireType)
+			}
+			var v int32
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenerated
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.PriorityTierWeight = &v
 		default:
 			iNdEx = preIndex
 			skippy, err := skipGenerated(dAtA[iNdEx:])

@@ -145,6 +145,13 @@ type PodSpecApplyConfiguration struct {
 	// If not specified, the pod priority will be default or zero if there is no
 	// default.
 	PriorityClassName *string `json:"priorityClassName,omitempty"`
+	// Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.
+	PriorityTier *string `json:"priorityTier,omitempty"`
+	// PriorityTierWeight is the weight of the Priority Tier,Higher weight Tiers are given precedence over the Priority.
+	// When Priority Admission Controller is enabled, it
+	// prevents users from setting this field. The admission controller populates
+	// this field from PriorityClassName.
+	PriorityTierWeight *int32 `json:"priorityTierWeight,omitempty"`
 	// The priority value. Various system components use this field to find the
 	// priority of the pod. When Priority Admission Controller is enabled, it
 	// prevents users from setting this field. The admission controller populates
@@ -535,6 +542,22 @@ func (b *PodSpecApplyConfiguration) WithHostAliases(values ...*HostAliasApplyCon
 // If called multiple times, the PriorityClassName field is set to the value of the last call.
 func (b *PodSpecApplyConfiguration) WithPriorityClassName(value string) *PodSpecApplyConfiguration {
 	b.PriorityClassName = &value
+	return b
+}
+
+// WithPriorityTier sets the PriorityTier field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the PriorityTier field is set to the value of the last call.
+func (b *PodSpecApplyConfiguration) WithPriorityTier(value string) *PodSpecApplyConfiguration {
+	b.PriorityTier = &value
+	return b
+}
+
+// WithPriorityTierWeight sets the PriorityTierWeight field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the PriorityTierWeight field is set to the value of the last call.
+func (b *PodSpecApplyConfiguration) WithPriorityTierWeight(value int32) *PodSpecApplyConfiguration {
+	b.PriorityTierWeight = &value
 	return b
 }
 

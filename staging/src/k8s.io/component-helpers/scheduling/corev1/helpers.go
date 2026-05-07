@@ -24,6 +24,15 @@ import (
 	"k8s.io/klog/v2"
 )
 
+// PodPriorityTier returns priority tier of the given pod.
+func PodPriorityTier(pod *v1.Pod) int32 {
+	if pod.Spec.PriorityTierWeight != nil {
+		return *pod.Spec.PriorityTierWeight
+	}
+	// Tier weight is not set, return 0
+	return 0
+}
+
 // PodPriority returns priority of the given pod.
 func PodPriority(pod *v1.Pod) int32 {
 	if pod.Spec.Priority != nil {

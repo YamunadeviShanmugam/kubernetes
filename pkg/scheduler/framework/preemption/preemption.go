@@ -664,22 +664,28 @@ func pickOneNodeForPreemption(logger klog.Logger, nodesToVictims map[string]*ext
 			return -nodesToVictims[node].NumPDBViolations
 		}
 		minHighestPriorityScoreFunc := func(node string) int64 {
+
+			// highestPodPriority is the highest priority among the victims on this node.
+			highestPodPriorityTier := corev1helpers.PodPriorityTier(nodesToVictims[node].Pods[0])
 			// highestPodPriority is the highest priority among the victims on this node.
 			highestPodPriority := corev1helpers.PodPriority(nodesToVictims[node].Pods[0])
-			// The smaller the highestPodPriority, the higher the score.
-			return -int64(highestPodPriority)
+			// Tier is the primary metric. We scale it so it's always more
+			// significant than the priority value.
+			// Since Tier is int32, multiplying by 10^10 ensures it dominates int32 Priority.
+			return -int64(int64(highestPodPriorityTier)*10000000000 + int64(highestPodPriority))
 		}
 		minSumPrioritiesScoreFunc := func(node string) int64 {
-			var sumPriorities int64
+			var sumPriorities, sumTierWeights int64
 			for _, pod := range nodesToVictims[node].Pods {
 				// We add MaxInt32+1 to all priorities to make all of them >= 0. This is
 				// needed so that a node with a few pods with negative priority is not
 				// picked over a node with a smaller number of pods with the same negative
 				// priority (and similar scenarios).
+				sumTierWeights += int64(corev1helpers.PodPriorityTier(pod))
 				sumPriorities += int64(corev1helpers.PodPriority(pod)) + int64(math.MaxInt32+1)
 			}
 			// The smaller the sumPriorities, the higher the score.
-			return -sumPriorities
+			return -(sumTierWeights*1000000000000 + sumPriorities)
 		}
 		minNumPodsScoreFunc := func(node string) int64 {
 			// The smaller the length of pods, the higher the score.
@@ -752,8 +758,15 @@ func getLowerPriorityNominatedPods(logger klog.Logger, pn fwk.PodNominator, pod 
 
 	var lowerPriorityPods []*v1.Pod
 	podPriority := corev1helpers.PodPriority(pod)
+	PodPriorityTier := corev1helpers.PodPriorityTier(pod)
 	for _, pi := range podInfos {
-		if corev1helpers.PodPriority(pi.GetPod()) < podPriority {
+		// Check Tier Weight first. If weights are different, compare them.
+		// If weights are equal, fallback to standard integer Priority.
+		if corev1helpers.PodPriorityTier(pi.GetPod()) != PodPriorityTier {
+			if corev1helpers.PodPriorityTier(pi.GetPod()) < PodPriorityTier {
+				lowerPriorityPods = append(lowerPriorityPods, pi.GetPod())
+			}
+		} else if corev1helpers.PodPriority(pi.GetPod()) < podPriority {
 			lowerPriorityPods = append(lowerPriorityPods, pi.GetPod())
 		}
 	}

@@ -51,6 +51,17 @@ type PriorityClass struct {
 	// +optional
 	metav1.ObjectMeta
 
+	// Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.
+	// +optional
+	PriorityTier string
+
+	//PriorityTierWeight is the weight of the Priority Tier,Higher weight Tiers are given precedence over the Priority.
+	// When Priority Admission Controller is enabled, it
+	// prevents users from setting this field. The admission controller populates
+	// this field from PriorityClassName.
+	// +optional
+	PriorityTierWeight int32
+
 	// value represents the integer value of this priority class. This is the actual priority that pods
 	// receive when they have the name of this class in their pod spec.
 	Value int32

@@ -35,4 +35,6 @@ metadata:
   selfLink: selfLinkValue
   uid: uidValue
 preemptionPolicy: preemptionPolicyValue
+priorityTier: priorityTierValue
+priorityTierWeight: 7
 value: 2

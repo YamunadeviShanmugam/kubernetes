@@ -7571,6 +7571,12 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: priorityClassName
       type:
         scalar: string
+    - name: priorityTier
+      type:
+        scalar: string
+    - name: priorityTierWeight
+      type:
+        scalar: numeric
     - name: readinessGates
       type:
         list:
@@ -14964,6 +14970,12 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: preemptionPolicy
       type:
         scalar: string
+    - name: priorityTier
+      type:
+        scalar: string
+    - name: priorityTierWeight
+      type:
+        scalar: numeric
     - name: value
       type:
         scalar: numeric
@@ -15029,6 +15041,12 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: preemptionPolicy
       type:
         scalar: string
+    - name: priorityTier
+      type:
+        scalar: string
+    - name: priorityTierWeight
+      type:
+        scalar: numeric
     - name: value
       type:
         scalar: numeric
@@ -15100,6 +15118,12 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: preemptionPolicy
       type:
         scalar: string
+    - name: priorityTier
+      type:
+        scalar: string
+    - name: priorityTierWeight
+      type:
+        scalar: numeric
     - name: value
       type:
         scalar: numeric

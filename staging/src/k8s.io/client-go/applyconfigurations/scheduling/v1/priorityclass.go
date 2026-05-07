@@ -38,8 +38,12 @@ type PriorityClassApplyConfiguration struct {
 	// Standard object's metadata.
 	// More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
 	*metav1.ObjectMetaApplyConfiguration `json:"metadata,omitempty"`
+	// Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.
+	PriorityTier *string `json:"priorityTier,omitempty"`
+	// PriorityTierWeight is the weight of the Prioirty,Higher weight Tiers are given precedence over the value.
+	PriorityTierWeight *int32 `json:"priorityTierWeight,omitempty"`
 	// value represents the integer value of this priority class. This is the actual priority that pods
-	// receive when they have the name of this class in their pod spec.
+	// receive when they have the name of this class in their pod spec after applying the priority tier weight.
 	Value *int32 `json:"value,omitempty"`
 	// globalDefault specifies whether this PriorityClass should be considered as
 	// the default priority for pods that do not have any priority class.
@@ -258,6 +262,22 @@ func (b *PriorityClassApplyConfiguration) ensureObjectMetaApplyConfigurationExis
 	if b.ObjectMetaApplyConfiguration == nil {
 		b.ObjectMetaApplyConfiguration = &metav1.ObjectMetaApplyConfiguration{}
 	}
+}
+
+// WithPriorityTier sets the PriorityTier field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the PriorityTier field is set to the value of the last call.
+func (b *PriorityClassApplyConfiguration) WithPriorityTier(value string) *PriorityClassApplyConfiguration {
+	b.PriorityTier = &value
+	return b
+}
+
+// WithPriorityTierWeight sets the PriorityTierWeight field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the PriorityTierWeight field is set to the value of the last call.
+func (b *PriorityClassApplyConfiguration) WithPriorityTierWeight(value int32) *PriorityClassApplyConfiguration {
+	b.PriorityTierWeight = &value
+	return b
 }
 
 // WithValue sets the Value field in the declarative configuration to the given value

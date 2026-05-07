@@ -4488,6 +4488,16 @@ func (in *PodSpec) DeepCopyInto(out *PodSpec) {
 			(*in)[i].DeepCopyInto(&(*out)[i])
 		}
 	}
+	if in.PriorityTier != nil {
+		in, out := &in.PriorityTier, &out.PriorityTier
+		*out = new(string)
+		**out = **in
+	}
+	if in.PriorityTierWeight != nil {
+		in, out := &in.PriorityTierWeight, &out.PriorityTierWeight
+		*out = new(int32)
+		**out = **in
+	}
 	if in.Priority != nil {
 		in, out := &in.Priority, &out.Priority
 		*out = new(int32)

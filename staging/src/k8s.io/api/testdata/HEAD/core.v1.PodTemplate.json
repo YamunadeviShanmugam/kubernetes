@@ -1747,6 +1747,8 @@
         }
       ],
       "priorityClassName": "priorityClassNameValue",
+      "priorityTier": "priorityTierValue",
+      "priorityTierWeight": 44,
       "priority": 25,
       "dnsConfig": {
         "nameservers": [

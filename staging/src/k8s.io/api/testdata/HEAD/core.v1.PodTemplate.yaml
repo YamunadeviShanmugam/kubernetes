@@ -884,6 +884,8 @@ template:
     preemptionPolicy: preemptionPolicyValue
     priority: 25
     priorityClassName: priorityClassNameValue
+    priorityTier: priorityTierValue
+    priorityTierWeight: 44
     readinessGates:
     - conditionType: conditionTypeValue
     resourceClaims:

@@ -30048,6 +30048,20 @@ func schema_k8sio_api_core_v1_PodSpec(ref common.ReferenceCallback) common.OpenA
 							Format:      "",
 						},
 					},
+					"priorityTier": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
+					"priorityTierWeight": {
+						SchemaProps: spec.SchemaProps{
+							Description: "PriorityTierWeight is the weight of the Priority Tier,Higher weight Tiers are given precedence over the Priority. When Priority Admission Controller is enabled, it prevents users from setting this field. The admission controller populates this field from PriorityClassName.",
+							Type:        []string{"integer"},
+							Format:      "int32",
+						},
+					},
 					"priority": {
 						SchemaProps: spec.SchemaProps{
 							Description: "The priority value. Various system components use this field to find the priority of the pod. When Priority Admission Controller is enabled, it prevents users from setting this field. The admission controller populates this field from PriorityClassName. The higher the value, the higher the priority.",
@@ -55017,9 +55031,23 @@ func schema_k8sio_api_scheduling_v1_PriorityClass(ref common.ReferenceCallback) 
 							Ref:         ref(metav1.ObjectMeta{}.OpenAPIModelName()),
 						},
 					},
+					"priorityTier": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
+					"priorityTierWeight": {
+						SchemaProps: spec.SchemaProps{
+							Description: "PriorityTierWeight is the weight of the Prioirty,Higher weight Tiers are given precedence over the value.",
+							Type:        []string{"integer"},
+							Format:      "int32",
+						},
+					},
 					"value": {
 						SchemaProps: spec.SchemaProps{
-							Description: "value represents the integer value of this priority class. This is the actual priority that pods receive when they have the name of this class in their pod spec.",
+							Description: "value represents the integer value of this priority class. This is the actual priority that pods receive when they have the name of this class in their pod spec after applying the priority tier weight.",
 							Default:     0,
 							Type:        []string{"integer"},
 							Format:      "int32",
@@ -55224,6 +55252,20 @@ func schema_k8sio_api_scheduling_v1alpha1_PriorityClass(ref common.ReferenceCall
 							Description: "Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
 							Default:     map[string]interface{}{},
 							Ref:         ref(metav1.ObjectMeta{}.OpenAPIModelName()),
+						},
+					},
+					"priorityTier": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
+					"priorityTierWeight": {
+						SchemaProps: spec.SchemaProps{
+							Description: "PriorityTierWeight is the weight of the Prioirty,Higher weight Tiers are given precedence over the value.",
+							Type:        []string{"integer"},
+							Format:      "int32",
 						},
 					},
 					"value": {
@@ -55518,6 +55560,20 @@ func schema_k8sio_api_scheduling_v1beta1_PriorityClass(ref common.ReferenceCallb
 							Description: "Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
 							Default:     map[string]interface{}{},
 							Ref:         ref(metav1.ObjectMeta{}.OpenAPIModelName()),
+						},
+					},
+					"priorityTier": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Priority Tier is the tier of the pods using this priority class. Higher tier pods are scheduled first.",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
+					"priorityTierWeight": {
+						SchemaProps: spec.SchemaProps{
+							Description: "PriorityTierWeight is the weight of the Prioirty,Higher weight Tiers are given precedence over the value.",
+							Type:        []string{"integer"},
+							Format:      "int32",
 						},
 					},
 					"value": {

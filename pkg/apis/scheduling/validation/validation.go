@@ -45,6 +45,19 @@ func ValidatePriorityClass(pc *scheduling.PriorityClass) field.ErrorList {
 		// Non-system critical priority classes are not allowed to have a value larger than HighestUserDefinablePriority.
 		allErrs = append(allErrs, field.Forbidden(field.NewPath("value"), fmt.Sprintf("maximum allowed value of a user defined priority is %v", scheduling.HighestUserDefinablePriority)))
 	}
+	// Validate PriorityTierWeight is set if PriorityTier is set
+	if len(pc.PriorityTier) > 0 || pc.PriorityTierWeight != 0 {
+		if len(pc.PriorityTier) == 0 {
+			allErrs = append(allErrs, field.Required(field.NewPath("priorityTier"), "must provide a name if weight is set"))
+		}
+		if pc.PriorityTierWeight <= 0 {
+			allErrs = append(allErrs, field.Invalid(field.NewPath("priorityTierWeight"), pc.PriorityTierWeight, "must be greater than 0"))
+		}
+		if pc.PriorityTierWeight > scheduling.HighestUserDefinablePriority {
+			// Non-system critical priority classes are not allowed to have a value larger than HighestUserDefinablePriority.
+			allErrs = append(allErrs, field.Forbidden(field.NewPath("priorityTierWeight"), fmt.Sprintf("maximum allowed value of a user defined priority tier is %v", scheduling.HighestUserDefinablePriority)))
+		}
+	}
 	if pc.PreemptionPolicy != nil {
 		allErrs = append(allErrs, apivalidation.ValidatePreemptionPolicy(pc.PreemptionPolicy, field.NewPath("preemptionPolicy"))...)
 	}
@@ -59,6 +72,14 @@ func ValidatePriorityClassUpdate(pc, oldPc *scheduling.PriorityClass) field.Erro
 	// value is immutable.
 	if pc.Value != oldPc.Value {
 		allErrs = append(allErrs, field.Forbidden(field.NewPath("value"), "may not be changed in an update."))
+	}
+	// PriorityTier is immutable.
+	if pc.PriorityTier != oldPc.PriorityTier {
+		allErrs = append(allErrs, field.Forbidden(field.NewPath("priorityTier"), "may not be changed in an update."))
+	}
+	// PriorityTierWeight is immutable.
+	if pc.PriorityTierWeight != oldPc.PriorityTierWeight {
+		allErrs = append(allErrs, field.Forbidden(field.NewPath("priorityTierWeight"), "may not be changed in an update."))
 	}
 	// preemptionPolicy is immutable.
 	allErrs = append(allErrs, apivalidation.ValidateImmutableField(pc.PreemptionPolicy, oldPc.PreemptionPolicy, field.NewPath("preemptionPolicy"))...)
