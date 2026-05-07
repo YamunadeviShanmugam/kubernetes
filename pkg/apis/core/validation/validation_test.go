@@ -10601,6 +10601,9 @@ func TestValidatePodSpec(t *testing.T) {
 		"bad PriorityClassName": {pod: *podtest.MakePod("",
 			podtest.SetPriorityClassName("InvalidName"),
 		)},
+		"bad PriorityTierWeight": {pod: *podtest.MakePod("",
+			podtest.SetPriorityTierWeight(-1),
+		)},
 		"ShareProcessNamespace and HostPID both set": {pod: *podtest.MakePod("",
 			podtest.SetSecurityContext(&core.PodSecurityContext{
 				HostPID:               true,
@@ -22970,6 +22973,8 @@ func TestValidateOSFields(t *testing.T) {
 		"PreemptionPolicy",
 		"Priority",
 		"PriorityClassName",
+		"PriorityTier",
+		"PriorityTierWeight",
 		"ReadinessGates",
 		"ResourceClaims[*].Name",
 		"ResourceClaims[*].ResourceClaimName",

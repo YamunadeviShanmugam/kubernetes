@@ -24,6 +24,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	"k8s.io/kubernetes/pkg/apis/core"
+
 	"k8s.io/kubernetes/pkg/apis/scheduling"
 	schedulingapiv1 "k8s.io/kubernetes/pkg/apis/scheduling/v1"
 )
@@ -166,6 +167,15 @@ func TestValidatePriorityClassUpdate(t *testing.T) {
 				PreemptionPolicy: &preemptNever,
 			},
 			T: field.ErrorTypeInvalid,
+		},
+		"change priorityTier": {
+			P: scheduling.PriorityClass{
+				ObjectMeta:       metav1.ObjectMeta{Name: "tier1", Namespace: "", ResourceVersion: "2"},
+				Value:            100,
+				PreemptionPolicy: &preemptLowerPriority,
+				PriorityTier:     "Production",
+			},
+			T: field.ErrorTypeForbidden,
 		},
 	}
 

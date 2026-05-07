@@ -42,6 +42,7 @@ import (
 	corelisters "k8s.io/client-go/listers/core/v1"
 	clienttesting "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/events"
+	corev1helpers "k8s.io/component-helpers/scheduling/corev1"
 	"k8s.io/klog/v2"
 	"k8s.io/klog/v2/ktesting"
 	extenderv1 "k8s.io/kube-scheduler/extender/v1"
@@ -81,7 +82,16 @@ type FakePostFilterPlugin struct {
 func (pl *FakePostFilterPlugin) SelectVictimsOnNode(
 	ctx context.Context, state fwk.CycleState, pod *v1.Pod,
 	nodeInfo fwk.NodeInfo, pdbs []*policy.PodDisruptionBudget) (victims []*v1.Pod, numViolatingVictim int, status *fwk.Status) {
-	return append(victims, nodeInfo.GetPods()[0].GetPod()), pl.numViolatingVictim, nil
+	for _, podInfo := range nodeInfo.GetPods() {
+		victim := podInfo.GetPod()
+		victimTier := corev1helpers.PodPriorityTier(victim)
+		preemptorTier := corev1helpers.PodPriorityTier(pod)
+		if victimTier < preemptorTier || (victimTier == preemptorTier && corev1helpers.PodPriority(victim) < corev1helpers.PodPriority(pod)) {
+			return append(victims, victim), pl.numViolatingVictim, nil
+		}
+	}
+
+	return nil, 0, fwk.NewStatus(fwk.Success)
 }
 
 func (pl *FakePostFilterPlugin) GetOffsetAndNumCandidates(nodes int32) (int32, int32) {
@@ -218,6 +228,61 @@ func TestDryRunPreemption(t *testing.T) {
 							NumPDBViolations: 1,
 						},
 						name: "node2",
+					},
+				},
+			},
+		},
+		{
+			name: "tier weight overrides high integer priority",
+			nodes: []*v1.Node{
+				st.MakeNode().Name("node1").Capacity(veryLargeRes).Obj(),
+				st.MakeNode().Name("node2").Capacity(veryLargeRes).Obj(),
+			},
+			testPods: []*v1.Pod{
+				// Preemptor: Mid Priority (100), but High Tier Weight (1000)
+				st.MakePod().Name("p").UID("p").Priority(midPriority).PriorityTierWeight(1000).Obj(),
+			},
+			initPods: []*v1.Pod{
+				// Node 1: High Priority (1000), but Low Tier Weight (10). Should be preempted.
+				st.MakePod().Name("p1").UID("p1").Node("node1").Priority(highPriority).PriorityTierWeight(10).Obj(),
+				// Node 2: Low Priority (0), but even Higher Tier Weight (2000). Should NOT be preempted.
+				st.MakePod().Name("p2").UID("p2").Node("node2").Priority(midPriority).PriorityTierWeight(2000).Obj(),
+			},
+			expected: [][]Candidate{
+				{
+					&candidate{
+						victims: &extenderv1.Victims{
+							Pods: []*v1.Pod{
+								st.MakePod().Name("p1").UID("p1").Node("node1").Priority(highPriority).PriorityTierWeight(10).Obj(),
+							},
+						},
+						name: "node1",
+					},
+				},
+			},
+		},
+		{
+			name: "same tier weight fallback to priority tie-breaker",
+			nodes: []*v1.Node{
+				st.MakeNode().Name("node1").Capacity(veryLargeRes).Obj(),
+			},
+			testPods: []*v1.Pod{
+				// Preemptor: High Priority, Tier Weight 500
+				st.MakePod().Name("p").UID("p").Priority(highPriority).PriorityTierWeight(500).Obj(),
+			},
+			initPods: []*v1.Pod{
+				// Victim: Mid Priority, same Tier Weight 500. Should be preempted.
+				st.MakePod().Name("p1").UID("p1").Node("node1").Priority(midPriority).PriorityTierWeight(500).Obj(),
+			},
+			expected: [][]Candidate{
+				{
+					&candidate{
+						victims: &extenderv1.Victims{
+							Pods: []*v1.Pod{
+								st.MakePod().Name("p1").UID("p1").Node("node1").Priority(midPriority).PriorityTierWeight(500).Obj(),
+							},
+						},
+						name: "node1",
 					},
 				},
 			},

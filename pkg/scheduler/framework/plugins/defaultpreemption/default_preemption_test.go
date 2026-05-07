@@ -52,12 +52,12 @@ import (
 	apipod "k8s.io/kubernetes/pkg/api/v1/pod"
 	"k8s.io/kubernetes/pkg/scheduler/apis/config"
 	configv1 "k8s.io/kubernetes/pkg/scheduler/apis/config/v1"
-	"k8s.io/kubernetes/pkg/scheduler/backend/api_cache"
-	"k8s.io/kubernetes/pkg/scheduler/backend/api_dispatcher"
+	apicache "k8s.io/kubernetes/pkg/scheduler/backend/api_cache"
+	apidispatcher "k8s.io/kubernetes/pkg/scheduler/backend/api_dispatcher"
 	internalcache "k8s.io/kubernetes/pkg/scheduler/backend/cache"
 	internalqueue "k8s.io/kubernetes/pkg/scheduler/backend/queue"
 	"k8s.io/kubernetes/pkg/scheduler/framework"
-	"k8s.io/kubernetes/pkg/scheduler/framework/api_calls"
+	apicalls "k8s.io/kubernetes/pkg/scheduler/framework/api_calls"
 	"k8s.io/kubernetes/pkg/scheduler/framework/parallelize"
 	"k8s.io/kubernetes/pkg/scheduler/framework/plugins/defaultbinder"
 	"k8s.io/kubernetes/pkg/scheduler/framework/plugins/feature"
@@ -605,6 +605,60 @@ func TestDryRunPreemption(t *testing.T) {
 			},
 			expected:                [][]candidate{{}},
 			expectedNumFilterCalled: []int32{0},
+		},
+		{
+			name: "tier weight overrides higher integer priority for victim eligibility",
+			registerPlugins: []tf.RegisterPluginFunc{
+				tf.RegisterPluginAsExtensions(noderesources.Name, nodeResourcesFitFunc, "Filter", "PreFilter"),
+			},
+			nodeNames: []string{"node1", "node2"},
+			testPods: []*v1.Pod{
+				st.MakePod().Name("p").UID("p").Priority(midPriority).PriorityTierWeight(1000).Req(largeRes).Obj(),
+			},
+			initPods: []*v1.Pod{
+				st.MakePod().Name("p1").UID("p1").Node("node1").Priority(highPriority).PriorityTierWeight(10).Req(largeRes).Obj(),
+				st.MakePod().Name("p2").UID("p2").Node("node2").Priority(lowPriority).PriorityTierWeight(2000).Req(largeRes).Obj(),
+			},
+			expected: [][]candidate{
+				{
+					candidate{
+						victims: &extenderv1.Victims{
+							Pods: []*v1.Pod{
+								st.MakePod().Name("p1").UID("p1").Node("node1").Priority(highPriority).PriorityTierWeight(10).Req(largeRes).Obj(),
+							},
+						},
+						name: "node1",
+					},
+				},
+			},
+			expectedNumFilterCalled: []int32{2},
+		},
+		{
+			name: "same tier weight falls back to integer priority",
+			registerPlugins: []tf.RegisterPluginFunc{
+				tf.RegisterPluginAsExtensions(noderesources.Name, nodeResourcesFitFunc, "Filter", "PreFilter"),
+			},
+			nodeNames: []string{"node1", "node2"},
+			testPods: []*v1.Pod{
+				st.MakePod().Name("p").UID("p").Priority(highPriority).PriorityTierWeight(500).Req(largeRes).Obj(),
+			},
+			initPods: []*v1.Pod{
+				st.MakePod().Name("p1").UID("p1").Node("node1").Priority(midPriority).PriorityTierWeight(500).Req(largeRes).Obj(),
+				st.MakePod().Name("p2").UID("p2").Node("node2").Priority(veryHighPriority).PriorityTierWeight(500).Req(largeRes).Obj(),
+			},
+			expected: [][]candidate{
+				{
+					candidate{
+						victims: &extenderv1.Victims{
+							Pods: []*v1.Pod{
+								st.MakePod().Name("p1").UID("p1").Node("node1").Priority(midPriority).PriorityTierWeight(500).Req(largeRes).Obj(),
+							},
+						},
+						name: "node1",
+					},
+				},
+			},
+			expectedNumFilterCalled: []int32{2},
 		},
 		{
 			name: "medium priority pod is preempted, but lower priority one stays as it is small",

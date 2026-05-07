@@ -585,16 +585,20 @@ func TestPodAdmission(t *testing.T) {
 		existingClasses []*scheduling.PriorityClass
 		// Admission controller changes pod spec. So, we take an api.Pod instead of
 		// *api.Pod to avoid interfering with other tests.
-		pod                    api.Pod
-		expectedPriority       int32
-		expectError            bool
-		expectPreemptionPolicy *api.PreemptionPolicy
+		pod                        api.Pod
+		expectedPriority           int32
+		expectedPriorityTier       string
+		expectedPriorityTierWeight int32
+		expectError                bool
+		expectPreemptionPolicy     *api.PreemptionPolicy
 	}{
 		{
 			"Pod with priority class",
 			[]*scheduling.PriorityClass{defaultClass1, nondefaultClass1},
 			*pods[0],
 			1000,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -604,6 +608,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{defaultClass1},
 			*pods[1],
 			1000,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -612,6 +618,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{},
 			*pods[1],
 			scheduling.DefaultPriorityWhenNoDefaultClassExists,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -620,6 +628,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{nondefaultClass1},
 			*pods[1],
 			scheduling.DefaultPriorityWhenNoDefaultClassExists,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -628,6 +638,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{systemClusterCritical},
 			*pods[4],
 			scheduling.SystemCriticalPriority,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -635,6 +647,8 @@ func TestPodAdmission(t *testing.T) {
 			"Pod with non-existing priority class",
 			[]*scheduling.PriorityClass{defaultClass1, nondefaultClass1},
 			*pods[2],
+			0,
+			"",
 			0,
 			true,
 			nil,
@@ -644,6 +658,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{},
 			*pods[3],
 			0,
+			"",
+			0,
 			true,
 			nil,
 		},
@@ -652,6 +668,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{systemClusterCritical},
 			*pods[5],
 			scheduling.SystemCriticalPriority,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -659,6 +677,8 @@ func TestPodAdmission(t *testing.T) {
 			"mirror pod with integer priority",
 			[]*scheduling.PriorityClass{},
 			*pods[6],
+			0,
+			"",
 			0,
 			true,
 			nil,
@@ -668,6 +688,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{systemClusterCritical},
 			*pods[7],
 			scheduling.SystemCriticalPriority,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -675,6 +697,8 @@ func TestPodAdmission(t *testing.T) {
 			"pod with priority that matches computed priority",
 			[]*scheduling.PriorityClass{nondefaultClass1},
 			*pods[8],
+			0,
+			"",
 			0,
 			false,
 			nil,
@@ -684,6 +708,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{defaultClass2},
 			*pods[9],
 			defaultClass2.Value,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -692,6 +718,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{systemClusterCritical},
 			*pods[10],
 			systemClusterCritical.Value,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -700,6 +728,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{preemptionPolicyClass},
 			*pods[11],
 			preemptionPolicyClass.Value,
+			"",
+			0,
 			false,
 			nil,
 		},
@@ -708,6 +738,8 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{preemptionPolicyClass},
 			*pods[12],
 			preemptionPolicyClass.Value,
+			"",
+			0,
 			false,
 			&preemptLowerPriority,
 		},
@@ -716,8 +748,60 @@ func TestPodAdmission(t *testing.T) {
 			[]*scheduling.PriorityClass{preemptionPolicyClass},
 			*pods[13],
 			preemptionPolicyClass.Value,
+			"",
+			0,
 			true,
 			&preemptLowerPriority,
+		},
+		{
+			"Pod with priority class",
+			[]*scheduling.PriorityClass{defaultClass1, nondefaultClass1},
+			*pods[0],
+			1000,
+			"", // expectedTier
+			0,  // expectedWeight (default int32)
+			false,
+			nil,
+		},
+		{
+			"Pod with Production Tier class",
+			[]*scheduling.PriorityClass{
+				{
+					ObjectMeta:         metav1.ObjectMeta{Name: "prod-tier"},
+					Value:              100,
+					PriorityTier:       "Production",
+					PriorityTierWeight: 1000, // Direct int32 assignment
+				},
+			},
+			api.Pod{
+				ObjectMeta: metav1.ObjectMeta{Name: "p-prod", Namespace: "default"},
+				Spec:       api.PodSpec{PriorityClassName: "prod-tier"},
+			},
+			100,
+			"Production",
+			1000,
+			false,
+			nil,
+		},
+		{
+			"Pod with Development Tier class",
+			[]*scheduling.PriorityClass{
+				{
+					ObjectMeta:         metav1.ObjectMeta{Name: "dev-tier"},
+					Value:              5000,
+					PriorityTier:       "Development",
+					PriorityTierWeight: 10,
+				},
+			},
+			api.Pod{
+				ObjectMeta: metav1.ObjectMeta{Name: "p-dev", Namespace: "default"},
+				Spec:       api.PodSpec{PriorityClassName: "dev-tier"},
+			},
+			5000,
+			"Development",
+			10,
+			false,
+			nil,
 		},
 	}
 
@@ -751,6 +835,10 @@ func TestPodAdmission(t *testing.T) {
 				t.Errorf("Test %q: unexpected error received: %v", test.name, err)
 			} else if *test.pod.Spec.Priority != test.expectedPriority {
 				t.Errorf("Test %q: expected priority is %d, but got %d.", test.name, test.expectedPriority, *test.pod.Spec.Priority)
+			} else if *test.pod.Spec.PriorityTier != test.expectedPriorityTier {
+				t.Errorf("Test %q: expected priority tier is %s, but got %s.", test.name, test.expectedPriorityTier, *test.pod.Spec.PriorityTier)
+			} else if *test.pod.Spec.PriorityTierWeight != test.expectedPriorityTierWeight {
+				t.Errorf("Test %q: expected priority tier weight is %d, but got %d.", test.name, test.expectedPriorityTierWeight, *test.pod.Spec.PriorityTierWeight)
 			} else if test.pod.Spec.PreemptionPolicy != nil && test.expectPreemptionPolicy != nil && *test.pod.Spec.PreemptionPolicy != *test.expectPreemptionPolicy {
 				t.Errorf("Test %q: expected preemption policy is %s, but got %s.", test.name, *test.expectPreemptionPolicy, *test.pod.Spec.PreemptionPolicy)
 			}

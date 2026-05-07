@@ -80,6 +80,56 @@ func TestLess(t *testing.T) {
 			},
 			expected: false, // p2 should be ahead of p1 in the queue
 		},
+		{
+			name: "p1.TierWeight higher than p2.TierWeight (Priority irrelevant)",
+			p1: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p1").Priority(lowPriority).PriorityTierWeight(100).Obj()),
+			},
+			p2: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p2").Priority(highPriority).PriorityTierWeight(10).Obj()),
+			},
+			expected: true, // p1 wins because of Tier Weight, despite lower integer priority
+		},
+		{
+			name: "p1.TierWeight lower than p2.TierWeight (Priority irrelevant)",
+			p1: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p1").Priority(highPriority).PriorityTierWeight(10).Obj()),
+			},
+			p2: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p2").Priority(lowPriority).PriorityTierWeight(100).Obj()),
+			},
+			expected: false, // p2 wins because Tier Weight 100 > 10
+		},
+		{
+			name: "Same TierWeight: p1.priority higher than p2.priority",
+			p1: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p1").Priority(highPriority).PriorityTierWeight(100).Obj()),
+			},
+			p2: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p2").Priority(lowPriority).PriorityTierWeight(100).Obj()),
+			},
+			expected: true, // TierWeights are equal, so fallback to highPriority
+		},
+		{
+			name: "Same TierWeight: p1.priority lower than p2.priority",
+			p1: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p1").Priority(lowPriority).PriorityTierWeight(100).Obj()),
+			},
+			p2: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p2").Priority(highPriority).PriorityTierWeight(100).Obj()),
+			},
+			expected: false, // TierWeights equal, so p2's higher priority wins
+		},
+		{
+			name: "One pod missing TierWeight (Defaulting to 0)",
+			p1: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p1").Priority(lowPriority).PriorityTierWeight(1).Obj()),
+			},
+			p2: &framework.QueuedPodInfo{
+				PodInfo: mustNewPodInfo(t, st.MakePod().Name("p2").Priority(highPriority).Obj()), // No TierWeight
+			},
+			expected: true, // p1 wins because Weight 1 > Weight 0
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := prioritySort.Less(tt.p1, tt.p2); got != tt.expected {

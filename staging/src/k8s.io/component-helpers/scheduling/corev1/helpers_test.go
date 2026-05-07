@@ -62,6 +62,41 @@ func TestPodPriority(t *testing.T) {
 	}
 }
 
+func TestPodPriorityTier(t *testing.T) {
+	p := int32(20)
+	tests := []struct {
+		name                 string
+		pod                  *v1.Pod
+		expectedPriorityTier int32
+	}{
+		{
+			name: "no priority tier pod resolves to static default priority tier",
+			pod: &v1.Pod{
+				Spec: v1.PodSpec{Containers: []v1.Container{
+					{Name: "container", Image: "image"}},
+				},
+			},
+			expectedPriorityTier: 0,
+		},
+		{
+			name: "pod with priority resolves correctly",
+			pod: &v1.Pod{
+				Spec: v1.PodSpec{Containers: []v1.Container{
+					{Name: "container", Image: "image"}},
+					PriorityTierWeight: &p,
+				},
+			},
+			expectedPriorityTier: p,
+		},
+	}
+	for _, test := range tests {
+		if PodPriorityTier(test.pod) != test.expectedPriorityTier {
+			t.Errorf("expected pod priority: %v, got %v", test.expectedPriorityTier, PodPriorityTier(test.pod))
+		}
+
+	}
+}
+
 func TestMatchNodeSelectorTerms(t *testing.T) {
 	type args struct {
 		nodeSelector *v1.NodeSelector

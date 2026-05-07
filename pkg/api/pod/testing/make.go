@@ -154,6 +154,12 @@ func SetPriorityClassName(name string) Tweak {
 	}
 }
 
+func SetPriorityTierWeight(weight int32) Tweak {
+	return func(pod *api.Pod) {
+		pod.Spec.PriorityTierWeight = &weight
+	}
+}
+
 func SetRuntimeClassName(name string) Tweak {
 	return func(pod *api.Pod) {
 		pod.Spec.RuntimeClassName = &name

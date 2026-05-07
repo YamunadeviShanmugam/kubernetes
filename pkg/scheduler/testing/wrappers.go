@@ -1614,3 +1614,10 @@ func (wrapper *PodGroupWrapper) BasicPolicy() *PodGroupWrapper {
 	wrapper.Policy.Basic = &schedulingapi.BasicSchedulingPolicy{}
 	return wrapper
 }
+
+// PriorityTierWeight sets the PriorityTierWeight field of the pod spec.
+// PriorityTierWeight sets the PriorityTierWeight field of the pod spec.
+func (p *PodWrapper) PriorityTierWeight(w int32) *PodWrapper {
+	p.Spec.PriorityTierWeight = &w
+	return p
+}
